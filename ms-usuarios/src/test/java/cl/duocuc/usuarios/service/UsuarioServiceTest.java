@@ -13,6 +13,8 @@ import cl.duocuc.usuarios.repository.UsuarioRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -165,7 +167,7 @@ class UsuarioServiceTest {
                 mock(CambiarContrasenaRequest.class);
 
         when(datos.actual()).thenReturn("anterior123");
-        when(datos.nueva()).thenReturn("nueva123");
+        when(datos.nueva()).thenReturn("Nueva12!");
 
         when(repositorio.findById(1L))
                 .thenReturn(Optional.of(usuario));
@@ -173,7 +175,7 @@ class UsuarioServiceTest {
         when(passwordEncoder.matches("anterior123", "hash-guardado"))
                 .thenReturn(true);
 
-        when(passwordEncoder.encode("nueva123"))
+        when(passwordEncoder.encode("Nueva12!"))
                 .thenReturn("nuevo-hash");
 
         servicio.cambiarContrasena(1L, datos);
@@ -219,7 +221,7 @@ class UsuarioServiceTest {
         RegistroRequest datos = new RegistroRequest(
                 "Tecnico Prueba",
                 "tecnico@induztek.local",
-                "clave123",
+                "Clave12!",
                 "Santiago",
                 1L
         );
@@ -230,7 +232,7 @@ class UsuarioServiceTest {
         when(rolClient.obtener(1L))
                 .thenReturn(new RolDto(1L, "TECNICO"));
 
-        when(passwordEncoder.encode("clave123"))
+        when(passwordEncoder.encode("Clave12!"))
                 .thenReturn("hash-seguro");
 
         when(repositorio.save(any(Usuario.class)))
@@ -246,7 +248,7 @@ class UsuarioServiceTest {
         assertEquals("TECNICO", resultado.rolNombre());
         assertEquals(1L, resultado.rolId());
 
-        verify(passwordEncoder).encode("clave123");
+        verify(passwordEncoder).encode("Clave12!");
         verify(repositorio).save(any(Usuario.class));
     }
 
@@ -255,7 +257,7 @@ class UsuarioServiceTest {
         RegistroRequest datos = new RegistroRequest(
                 "",
                 "tecnico@induztek.local",
-                "clave123",
+                "Clave12!",
                 "Santiago",
                 1L
         );
@@ -274,7 +276,7 @@ class UsuarioServiceTest {
         RegistroRequest datos = new RegistroRequest(
                 "Tecnico",
                 "tecnico@induztek.local",
-                "123",
+                "Clave1!",
                 "Santiago",
                 1L
         );
@@ -292,7 +294,7 @@ class UsuarioServiceTest {
         RegistroRequest datos = new RegistroRequest(
                 "Tecnico",
                 "repetido@induztek.local",
-                "clave123",
+                "Clave12!",
                 "Santiago",
                 1L
         );
@@ -314,7 +316,7 @@ class UsuarioServiceTest {
         RegistroRequest datos = new RegistroRequest(
                 "Ingeniero",
                 "ingeniero@induztek.local",
-                "clave123",
+                "Clave12!",
                 "Santiago",
                 2L
         );
@@ -476,7 +478,7 @@ class UsuarioServiceTest {
                 mock(CambiarContrasenaRequest.class);
 
         when(datos.actual()).thenReturn("anterior123");
-        when(datos.nueva()).thenReturn("123");
+        when(datos.nueva()).thenReturn("Clave1!");
 
         when(repositorio.findById(1L))
                 .thenReturn(Optional.of(usuario));
@@ -506,6 +508,39 @@ class UsuarioServiceTest {
         );
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Clave1!, al menos 8 caracteres",
+            "clave12!, al menos una letra mayúscula",
+            "CLAVE12!, al menos una letra minúscula",
+            "ClaveAB!, al menos un número",
+            "'Clave12 ', al menos un carácter especial"
+    })
+    void rechazarContrasenaInvalidaAlRegistrarYAlCambiar(String contrasena, String requisito) {
+        RegistroRequest registro = new RegistroRequest(
+                "Tecnico", "tecnico@induztek.local", contrasena, "Santiago", 1L
+        );
+        Usuario usuario = crearUsuario();
+        CambiarContrasenaRequest cambio = new CambiarContrasenaRequest("anterior123", contrasena);
+        when(repositorio.findById(1L)).thenReturn(Optional.of(usuario));
+        when(passwordEncoder.matches("anterior123", "hash-guardado")).thenReturn(true);
+
+        ResponseStatusException errorRegistro = assertThrows(
+                ResponseStatusException.class, () -> servicio.registrar(registro)
+        );
+        ResponseStatusException errorCambio = assertThrows(
+                ResponseStatusException.class, () -> servicio.cambiarContrasena(1L, cambio)
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, errorRegistro.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, errorCambio.getStatusCode());
+        assertEquals("La contraseña debe tener " + requisito, errorRegistro.getReason());
+        assertEquals("La contraseña debe tener " + requisito, errorCambio.getReason());
+        assertEquals("hash-guardado", usuario.getContrasena());
+        verify(passwordEncoder, never()).encode(any());
+        verify(repositorio, never()).save(any(Usuario.class));
     }
 
     @Test
@@ -555,7 +590,7 @@ class UsuarioServiceTest {
         RegistroRequest datos = new RegistroRequest(
                 "Tecnico Nuevo",
                 "nuevo@induztek.local",
-                "clave123",
+                "Clave12!",
                 "Santiago",
                 null
         );
@@ -563,7 +598,7 @@ class UsuarioServiceTest {
         when(rolClient.obtener(1L))
                 .thenReturn(new RolDto(1L, "TECNICO"));
 
-        when(passwordEncoder.encode("clave123"))
+        when(passwordEncoder.encode("Clave12!"))
                 .thenReturn("hash-nuevo");
 
         when(repositorio.save(any(Usuario.class)))

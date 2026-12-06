@@ -62,9 +62,7 @@ public class UsuarioService {
         if (vacio(datos.nombre()) || vacio(datos.correo()) || vacio(datos.ciudad())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nombre, correo y ciudad son obligatorios");
         }
-        if (datos.contrasena() == null || datos.contrasena().length() < 6) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña debe tener mínimo 6 caracteres");
-        }
+        ValidadorContrasena.validar(datos.contrasena());
         if (usuarioRepository.existsByCorreo(datos.correo())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese correo ya está registrado");
         }
@@ -123,9 +121,7 @@ public class UsuarioService {
         if (!passwordEncoder.matches(datos.actual(), usuario.getContrasena())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La contraseña actual es incorrecta");
         }
-        if (datos.nueva() == null || datos.nueva().length() < 6) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña debe tener mínimo 6 caracteres");
-        }
+        ValidadorContrasena.validar(datos.nueva());
 
         usuario.setContrasena(passwordEncoder.encode(datos.nueva()));
         usuarioRepository.save(usuario);
