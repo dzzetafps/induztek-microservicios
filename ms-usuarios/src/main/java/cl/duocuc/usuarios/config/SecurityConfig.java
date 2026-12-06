@@ -55,7 +55,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers(
                             HttpMethod.POST,
-                            "/api/usuarios/login").permitAll()
+                            "/api/usuarios/login",
+                            "/api/usuarios/recuperar-contrasena",
+                            "/api/usuarios/restablecer-contrasena").permitAll()
                     .requestMatchers(
                             HttpMethod.POST,
                             "/api/usuarios").hasRole("JEFE_TECNICO")

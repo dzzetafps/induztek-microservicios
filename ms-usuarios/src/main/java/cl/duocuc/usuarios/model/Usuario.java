@@ -11,8 +11,12 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.time.Instant;
 
 @Entity
+@DynamicUpdate
 @Table(name = "usuarios")
 @Getter
 @Setter
@@ -42,4 +46,11 @@ public class Usuario {
 
     @Column(length = 100)
     private String avatar;
+
+    @Column(length = 100)
+    private String codigoRecuperacionHash;
+
+    private Instant codigoRecuperacionVence;
+
+    private Integer intentosRecuperacion;
 }

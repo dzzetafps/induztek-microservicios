@@ -4,7 +4,10 @@ package cl.duocuc.usuarios.controller;
 import cl.duocuc.usuarios.dto.ActualizarUsuarioRequest;
 import cl.duocuc.usuarios.dto.CambiarContrasenaRequest;
 import cl.duocuc.usuarios.dto.RegistroRequest;
+import cl.duocuc.usuarios.dto.RecuperarContrasenaRequest;
+import cl.duocuc.usuarios.dto.RestablecerContrasenaRequest;
 import cl.duocuc.usuarios.dto.UsuarioResponse;
+import cl.duocuc.usuarios.service.RecuperacionContrasenaService;
 import cl.duocuc.usuarios.service.UsuarioService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +19,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -23,6 +27,7 @@ import static org.mockito.Mockito.*;
 class UsuarioControllerTest {
 
     private UsuarioService servicio;
+    private RecuperacionContrasenaService recuperacion;
     private UsuarioController controlador;
 
     private Authentication jefe;
@@ -31,7 +36,8 @@ class UsuarioControllerTest {
     @BeforeEach
     void preparar() {
         servicio = mock(UsuarioService.class);
-        controlador = new UsuarioController(servicio);
+        recuperacion = mock(RecuperacionContrasenaService.class);
+        controlador = new UsuarioController(servicio, recuperacion);
 
         jefe = new UsernamePasswordAuthenticationToken(
                 "jefe@induztek.local",
@@ -44,6 +50,30 @@ class UsuarioControllerTest {
                 null,
                 List.of(new SimpleGrantedAuthority("ROLE_TECNICO"))
         );
+    }
+
+    @Test
+    void responderConElMismoMensajeParaCualquierCorreo() {
+        Map<String, String> respuesta = controlador.recuperarContrasena(
+                new RecuperarContrasenaRequest("jefe@induztek.local")
+        );
+
+        assertEquals(Map.of("mensaje", "Si el correo está registrado, recibirás un código de recuperación."), respuesta);
+        assertEquals(respuesta, controlador.recuperarContrasena(new RecuperarContrasenaRequest("otro@induztek.local")));
+        verify(recuperacion).solicitar("jefe@induztek.local");
+        verify(recuperacion).solicitar("otro@induztek.local");
+    }
+
+    @Test
+    void devolverBadRequestSiElCodigoNoEsValido() {
+        RestablecerContrasenaRequest datos = new RestablecerContrasenaRequest(
+                "jefe@induztek.local", "012345", "Nueva12!"
+        );
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class, () -> controlador.restablecerContrasena(datos)
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertEquals("Código de recuperación inválido o vencido", error.getReason());
     }
 
     private UsuarioResponse crearUsuario(

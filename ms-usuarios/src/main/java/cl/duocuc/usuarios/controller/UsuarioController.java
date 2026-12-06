@@ -2,9 +2,11 @@
 package cl.duocuc.usuarios.controller;
 
 import cl.duocuc.usuarios.dto.*;
+import cl.duocuc.usuarios.service.RecuperacionContrasenaService;
 import cl.duocuc.usuarios.service.UsuarioService;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -21,6 +24,7 @@ import java.util.List;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final RecuperacionContrasenaService recuperacionService;
 
     @GetMapping
     public List<UsuarioResponse> listar(
@@ -60,6 +64,25 @@ public class UsuarioController {
             @RequestBody LoginRequest datos) {
 
         return usuarioService.iniciarSesion(datos);
+    }
+
+    @PostMapping("/recuperar-contrasena")
+    public Map<String, String> recuperarContrasena(@RequestBody RecuperarContrasenaRequest datos) {
+        recuperacionService.validarSolicitud(datos.correo());
+        try {
+            recuperacionService.solicitar(datos.correo());
+        } catch (TaskRejectedException error) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "La recuperación por correo no está disponible");
+        }
+        return Map.of("mensaje", "Si el correo está registrado, recibirás un código de recuperación.");
+    }
+
+    @PostMapping("/restablecer-contrasena")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restablecerContrasena(@RequestBody RestablecerContrasenaRequest datos) {
+        if (!recuperacionService.restablecer(datos)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código de recuperación inválido o vencido");
+        }
     }
 
     @PutMapping("/{id}")
