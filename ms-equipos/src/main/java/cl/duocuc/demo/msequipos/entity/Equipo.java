@@ -41,6 +41,12 @@ public class Equipo {
     @Column(length = 2000)
     private String observaciones;
 
+    @Column(length = 500)
+    private String fotoCamaraUrl;
+
+    @Column(length = 500)
+    private String fotoGaleriaUrl;
+
     public Long getId() {
         return id;
     }
@@ -119,5 +125,21 @@ public class Equipo {
 
     public void setObservaciones(String observaciones) {
         this.observaciones = observaciones;
+    }
+
+    public String getFotoCamaraUrl() {
+        return fotoCamaraUrl;
+    }
+
+    public void setFotoCamaraUrl(String fotoCamaraUrl) {
+        this.fotoCamaraUrl = fotoCamaraUrl;
+    }
+
+    public String getFotoGaleriaUrl() {
+        return fotoGaleriaUrl;
+    }
+
+    public void setFotoGaleriaUrl(String fotoGaleriaUrl) {
+        this.fotoGaleriaUrl = fotoGaleriaUrl;
     }
 }
